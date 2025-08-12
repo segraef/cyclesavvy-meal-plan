@@ -1,5 +1,6 @@
 import type { Meal, MealType, UserProfile, WeeklyMealPlan, CyclePhase } from '../types';
-import { meals } from '../data/meals';
+import { meals as staticMeals } from '../data/meals';
+import { loadMealsFromCsv } from './csv-meals';
 
 export function filterMealsByPreferences(
   availableMeals: Meal[],
@@ -48,9 +49,9 @@ export function generateWeeklyMealPlan(
   const mealPlan: WeeklyMealPlan = {};
   
   // Get meals for each meal type
-  const breakfastOptions = filterMealsByPreferences(meals, userProfile, currentPhase, 'breakfast');
-  const lunchOptions = filterMealsByPreferences(meals, userProfile, currentPhase, 'lunch');
-  const dinnerOptions = filterMealsByPreferences(meals, userProfile, currentPhase, 'dinner');
+  const breakfastOptions = filterMealsByPreferences(staticMeals, userProfile, currentPhase, 'breakfast');
+  const lunchOptions = filterMealsByPreferences(currentDataSourceMeals(), userProfile, currentPhase, 'lunch');
+  const dinnerOptions = filterMealsByPreferences(currentDataSourceMeals(), userProfile, currentPhase, 'dinner');
   
   days.forEach(day => {
     mealPlan[day] = {
@@ -101,7 +102,7 @@ export function getMealsByNutritionalFocus(
   focus: string[],
   mealType?: MealType
 ): Meal[] {
-  return meals.filter(meal => {
+  return currentDataSourceMeals().filter(meal => {
     const matchesFocus = focus.some(nutrient =>
       meal.nutritionalFocus.some(mealNutrient =>
         mealNutrient.toLowerCase().includes(nutrient.toLowerCase())
@@ -118,12 +119,54 @@ export function getMealsByNutritionalFocus(
 
 export function searchMealsByName(query: string): Meal[] {
   const searchTerm = query.toLowerCase().trim();
-  if (!searchTerm) return meals;
+  if (!searchTerm) return currentDataSourceMeals();
   
-  return meals.filter(meal =>
+  return currentDataSourceMeals().filter(meal =>
     meal.name.toLowerCase().includes(searchTerm) ||
     meal.description.toLowerCase().includes(searchTerm) ||
     meal.cuisine.toLowerCase().includes(searchTerm) ||
     meal.nutritionalFocus.some(focus => focus.toLowerCase().includes(searchTerm))
   );
+}
+
+let cachedMeals: Meal[] | null = null;
+let startedLoading = false;
+
+function currentDataSourceMeals(): Meal[] {
+  // best-effort async hydrate from CSV; fall back to static meals immediately
+  if (!startedLoading) {
+    startedLoading = true;
+    loadMealsFromCsv()
+      .then(m => { if (m.length) cachedMeals = m; })
+      .catch(() => {/* ignore */});
+  }
+  return cachedMeals && cachedMeals.length ? cachedMeals : staticMeals;
+}
+
+export function setMealsDataSource(meals: Meal[]) {
+  cachedMeals = meals;
+}
+
+export function getMealsDataSource(): Meal[] {
+  return currentDataSourceMeals();
+}
+
+export function countDistinctMeals(plan: WeeklyMealPlan): number {
+  const ids = new Set<string>();
+  Object.values(plan).forEach(d => {
+    ids.add(d.breakfast.id);
+    ids.add(d.lunch.id);
+    ids.add(d.dinner.id);
+  });
+  return ids.size;
+}
+
+export function countTargetedNutrients(plan: WeeklyMealPlan): number {
+  const nutrients = new Set<string>();
+  Object.values(plan).forEach(d => {
+    d.breakfast.nutritionalFocus.forEach(n => nutrients.add(n.toLowerCase()));
+    d.lunch.nutritionalFocus.forEach(n => nutrients.add(n.toLowerCase()));
+    d.dinner.nutritionalFocus.forEach(n => nutrients.add(n.toLowerCase()));
+  });
+  return nutrients.size;
 }

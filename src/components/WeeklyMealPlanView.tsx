@@ -13,6 +13,7 @@ import {
   Egg
 } from '@phosphor-icons/react';
 import type { WeeklyMealPlan, CycleInfo, Meal } from '@/types';
+import { countTargetedNutrients } from '@/lib/meal-utils';
 
 interface WeeklyMealPlanViewProps {
   mealPlan: WeeklyMealPlan;
@@ -212,6 +213,7 @@ export function WeeklyMealPlanView({ mealPlan, cycleInfo, isLoading = false }: W
   const totalWeeklyCost = Object.values(mealPlan).reduce((total, dayMeals) => {
     return total + dayMeals.breakfast.estimatedCost + dayMeals.lunch.estimatedCost + dayMeals.dinner.estimatedCost;
   }, 0);
+  const targetedNutrients = countTargetedNutrients(mealPlan);
 
   return (
     <div className="space-y-6">
@@ -239,9 +241,7 @@ export function WeeklyMealPlanView({ mealPlan, cycleInfo, isLoading = false }: W
               <p className="text-sm text-muted-foreground">Estimated weekly cost</p>
             </div>
             <div className="text-center">
-              <p className="text-2xl font-bold text-accent">
-                {cycleInfo.nutritionalFocus.length}
-              </p>
+              <p className="text-2xl font-bold text-accent">{targetedNutrients}</p>
               <p className="text-sm text-muted-foreground">Key nutrients targeted</p>
             </div>
           </div>

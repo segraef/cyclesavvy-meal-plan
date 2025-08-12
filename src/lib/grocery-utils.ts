@@ -101,7 +101,7 @@ function formatIngredientName(name: string): string {
     .join(' ');
 }
 
-function estimatePrice(ingredientName: string, quantity: number): number {
+export function estimatePrice(ingredientName: string, quantity: number): number {
   // Mock pricing data based on ingredient type
   const pricePerUnit: { [key: string]: number } = {
     // Produce (per item or bunch)
@@ -177,6 +177,46 @@ function estimatePrice(ingredientName: string, quantity: number): number {
   
   // Adjust for quantity (rough estimation)
   return Math.round((basePrice * Math.max(0.5, quantity * 0.3)) * 100) / 100;
+}
+
+export function groceryListToText(groceryList: GroceryList): string {
+  const lines: string[] = [];
+  lines.push('Grocery List');
+  lines.push('');
+  const sections = Object.keys(groceryList.sections);
+  for (const section of sections) {
+    const items = groceryList.sections[section];
+    if (!items || items.length === 0) continue;
+    lines.push(section.toUpperCase());
+    for (const item of items) {
+      const price = item.estimatedPrice ? ` - $${item.estimatedPrice.toFixed(2)}` : '';
+      const local = item.fromFarmersMarket ? ' (local)' : '';
+      lines.push(`• ${item.name} — ${item.quantity}${price}${local}`);
+    }
+    lines.push('');
+  }
+  lines.push(`Estimated total: $${groceryList.estimatedTotal.toFixed(2)}`);
+  return lines.join('\n');
+}
+
+export async function shareText(text: string): Promise<boolean> {
+  // Use Web Share API on iOS Safari to share into Notes or other apps
+  try {
+    // @ts-ignore - navigator.share is not in TS DOM lib for all targets
+    if (navigator?.share) {
+      // @ts-ignore
+      await navigator.share({ text, title: 'Grocery List' });
+      return true;
+    }
+  } catch (e) {
+    // ignore
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function groupGroceryListByStore(groceryList: GroceryList): {

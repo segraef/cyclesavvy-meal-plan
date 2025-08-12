@@ -13,12 +13,13 @@ import {
   Sparkle,
   TrendUp
 } from '@phosphor-icons/react';
-import type { UserProfile, WeeklyMealPlan, GroceryList, CycleInfo } from '@/types';
+import type { UserProfile, WeeklyMealPlan, GroceryList, CycleInfo, Meal } from '@/types';
 import { calculateCycleInfo, getPhaseDescription, getPhaseColor } from '@/lib/cycle-utils';
-import { generateWeeklyMealPlan, calculateMealPlanCost } from '@/lib/meal-utils';
+import { generateWeeklyMealPlan, calculateMealPlanCost, setMealsDataSource } from '@/lib/meal-utils';
 import { generateGroceryList, calculateGrocerySavings } from '@/lib/grocery-utils';
 import { WeeklyMealPlanView } from './WeeklyMealPlanView';
 import { GroceryListView } from './GroceryListView';
+import { loadMealsFromCsv } from '@/lib/csv-meals';
 
 interface DashboardProps {
   userProfile: UserProfile;
@@ -31,11 +32,22 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
   const [groceryList, setGroceryList] = useState<GroceryList | null>(null);
   const [farmersMarketToggle, setFarmersMarketToggle] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [dbMeals, setDbMeals] = useState<Meal[] | null>(null);
 
   useEffect(() => {
     const info = calculateCycleInfo(userProfile);
     setCycleInfo(info);
-    generateInitialMealPlan(info);
+    // Preload CSV meals for richer dataset
+    loadMealsFromCsv()
+      .then(meals => {
+        if (meals.length) {
+          setMealsDataSource(meals);
+          setDbMeals(meals);
+        }
+      })
+      .finally(() => {
+        generateInitialMealPlan(info);
+      });
   }, [userProfile]);
 
   const generateInitialMealPlan = async (info: CycleInfo) => {
@@ -216,7 +228,7 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
         {/* Main Content Tabs */}
         <Tabs defaultValue="meal-plan" className="space-y-6">
           <div className="flex items-center justify-between">
-            <TabsList className="grid w-fit grid-cols-2">
+            <TabsList className="grid w-fit grid-cols-3">
               <TabsTrigger value="meal-plan" className="flex items-center gap-2">
                 <CalendarCheck className="w-4 h-4" />
                 Meal Plan
@@ -224,6 +236,10 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
               <TabsTrigger value="grocery-list" className="flex items-center gap-2">
                 <ShoppingCart className="w-4 h-4" />
                 Grocery List
+              </TabsTrigger>
+              <TabsTrigger value="meals-db" className="flex items-center gap-2">
+                <User className="w-4 h-4" />
+                Meals DB
               </TabsTrigger>
             </TabsList>
 
@@ -274,6 +290,33 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
                 </CardContent>
               </Card>
             )}
+          </TabsContent>
+
+          <TabsContent value="meals-db">
+            <Card>
+              <CardHeader>
+                <CardTitle>Meals from CSV</CardTitle>
+                <CardDescription>
+                  {dbMeals ? `${dbMeals.length} meals loaded` : 'Loading meals...'}
+                </CardDescription>
+              </CardHeader>
+              {dbMeals && (
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {dbMeals.slice(0, 12).map((m) => (
+                      <div key={m.id} className="p-3 rounded border">
+                        <div className="flex items-center justify-between">
+                          <div className="font-medium">{m.name}</div>
+                          <Badge variant="outline">{m.cuisine}</Badge>
+                        </div>
+                        <div className="text-xs text-muted-foreground mt-1 line-clamp-2">{m.description}</div>
+                        <div className="text-xs mt-2">Cost: ${m.estimatedCost.toFixed(2)} • Prep: {m.prepTime}m</div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              )}
+            </Card>
           </TabsContent>
         </Tabs>
       </div>
