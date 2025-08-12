@@ -1,7 +1,7 @@
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar, CalendarDays, Clock } from '@phosphor-icons/react';
+import { Calendar, Clock } from '@phosphor-icons/react';
 import type { UserProfile } from '@/types';
 
 interface OnboardingStepOneProps {
@@ -53,7 +53,7 @@ export function OnboardingStepOne({ profile, updateProfile }: OnboardingStepOneP
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
-              <CalendarDays className="w-5 h-5 text-secondary" />
+              <Calendar className="w-5 h-5 text-secondary" />
               Cycle Length
             </CardTitle>
             <CardDescription>

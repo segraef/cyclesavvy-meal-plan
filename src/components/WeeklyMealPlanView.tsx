@@ -3,16 +3,17 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
-import { 
-  Clock, 
-  CurrencyDollar, 
-  Utensils, 
+import {
+  Clock,
+  CurrencyDollar,
+  ForkKnife,
   Info,
   Leaf,
   Fish,
   Egg
 } from '@phosphor-icons/react';
 import type { WeeklyMealPlan, CycleInfo, Meal } from '@/types';
+import { countTargetedNutrients } from '@/lib/meal-utils';
 
 interface WeeklyMealPlanViewProps {
   mealPlan: WeeklyMealPlan;
@@ -64,8 +65,8 @@ function MealCard({ meal, mealType, day, cycleInfo }: MealCardProps) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Card className="h-full cursor-pointer hover:shadow-md transition-shadow">
-          <CardHeader className="pb-3">
+  <Card className="h-full min-h-[160px] flex-1 cursor-pointer hover:shadow-md transition-shadow">
+          <CardHeader className="pb-3 min-h-[72px]">
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <CardTitle className="text-sm font-medium line-clamp-2 mb-1">
@@ -106,7 +107,7 @@ function MealCard({ meal, mealType, day, cycleInfo }: MealCardProps) {
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Utensils className="w-5 h-5 text-primary" />
+            <ForkKnife className="w-5 h-5 text-primary" />
             {meal.name}
           </DialogTitle>
           <DialogDescription>
@@ -142,7 +143,7 @@ function MealCard({ meal, mealType, day, cycleInfo }: MealCardProps) {
             </div>
             <div className="text-center">
               <div className="flex items-center justify-center gap-1 mb-1">
-                <Utensils className="w-4 h-4 text-accent" />
+                <ForkKnife className="w-4 h-4 text-accent" />
               </div>
               <p className="text-sm font-medium">{meal.cuisine}</p>
               <p className="text-xs text-muted-foreground">Cuisine</p>
@@ -177,7 +178,7 @@ function MealCard({ meal, mealType, day, cycleInfo }: MealCardProps) {
           <div className="bg-primary/10 border border-primary/20 rounded-lg p-4">
             <h4 className="font-medium text-primary mb-2">Why this meal supports your cycle</h4>
             <p className="text-sm text-muted-foreground">
-              This meal is recommended for the {cycleInfo.currentPhase} phase because it provides key nutrients 
+              This meal is recommended for the {cycleInfo.currentPhase} phase because it provides key nutrients
               like {meal.nutritionalFocus.slice(0, 2).join(' and ')} that support your body's needs during this time.
             </p>
           </div>
@@ -212,6 +213,7 @@ export function WeeklyMealPlanView({ mealPlan, cycleInfo, isLoading = false }: W
   const totalWeeklyCost = Object.values(mealPlan).reduce((total, dayMeals) => {
     return total + dayMeals.breakfast.estimatedCost + dayMeals.lunch.estimatedCost + dayMeals.dinner.estimatedCost;
   }, 0);
+  const targetedNutrients = countTargetedNutrients(mealPlan);
 
   return (
     <div className="space-y-6">
@@ -219,7 +221,7 @@ export function WeeklyMealPlanView({ mealPlan, cycleInfo, isLoading = false }: W
       <Card className="border-primary/20 bg-primary/5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Utensils className="w-5 h-5 text-primary" />
+            <ForkKnife className="w-5 h-5 text-primary" />
             Your {cycleInfo.currentPhase.charAt(0).toUpperCase() + cycleInfo.currentPhase.slice(1)} Phase Meal Plan
           </CardTitle>
           <CardDescription>
@@ -239,9 +241,7 @@ export function WeeklyMealPlanView({ mealPlan, cycleInfo, isLoading = false }: W
               <p className="text-sm text-muted-foreground">Estimated weekly cost</p>
             </div>
             <div className="text-center">
-              <p className="text-2xl font-bold text-accent">
-                {cycleInfo.nutritionalFocus.length}
-              </p>
+              <p className="text-2xl font-bold text-accent">{targetedNutrients}</p>
               <p className="text-sm text-muted-foreground">Key nutrients targeted</p>
             </div>
           </div>
@@ -258,35 +258,35 @@ export function WeeklyMealPlanView({ mealPlan, cycleInfo, isLoading = false }: W
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+              <div className="flex flex-col h-full">
                 <h4 className="font-medium text-sm mb-2 text-muted-foreground uppercase tracking-wide">
                   Breakfast
                 </h4>
-                <MealCard 
-                  meal={mealPlan[day].breakfast} 
+                <MealCard
+                  meal={mealPlan[day].breakfast}
                   mealType="breakfast"
                   day={day}
                   cycleInfo={cycleInfo}
                 />
               </div>
-              <div>
+              <div className="flex flex-col h-full">
                 <h4 className="font-medium text-sm mb-2 text-muted-foreground uppercase tracking-wide">
                   Lunch
                 </h4>
-                <MealCard 
-                  meal={mealPlan[day].lunch} 
+                <MealCard
+                  meal={mealPlan[day].lunch}
                   mealType="lunch"
                   day={day}
                   cycleInfo={cycleInfo}
                 />
               </div>
-              <div>
+              <div className="flex flex-col h-full">
                 <h4 className="font-medium text-sm mb-2 text-muted-foreground uppercase tracking-wide">
                   Dinner
                 </h4>
-                <MealCard 
-                  meal={mealPlan[day].dinner} 
+                <MealCard
+                  meal={mealPlan[day].dinner}
                   mealType="dinner"
                   day={day}
                   cycleInfo={cycleInfo}

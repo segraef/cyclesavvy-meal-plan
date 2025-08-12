@@ -4,7 +4,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Leaf, Fish, Egg, Wheat, X } from '@phosphor-icons/react';
+import { Leaf, Fish, Egg, BowlFood, X } from '@phosphor-icons/react';
 import type { UserProfile, DietType } from '@/types';
 
 interface OnboardingStepTwoProps {
@@ -18,11 +18,11 @@ const dietOptions: { type: DietType; label: string; description: string; icon: a
   { type: 'vegan', label: 'Vegan', description: 'No animal products at all', icon: Leaf },
   { type: 'pescatarian', label: 'Pescatarian', description: 'Vegetarian plus fish and seafood', icon: Fish },
   { type: 'keto', label: 'Keto', description: 'Very low carb, high fat diet', icon: Egg },
-  { type: 'paleo', label: 'Paleo', description: 'Whole foods, no grains or legumes', icon: Wheat }
+  { type: 'paleo', label: 'Paleo', description: 'Whole foods, no grains or legumes', icon: BowlFood }
 ];
 
 const commonCuisines = [
-  'Mediterranean', 'Asian', 'Italian', 'Mexican', 'Indian', 'American', 
+  'Mediterranean', 'Asian', 'Italian', 'Mexican', 'Indian', 'American',
   'Thai', 'Greek', 'Japanese', 'Middle Eastern', 'Tropical', 'French'
 ];
 
@@ -176,8 +176,8 @@ export function OnboardingStepTwo({ profile, updateProfile }: OnboardingStepTwoP
                 {(profile.allergies || []).map((allergy) => (
                   <Badge key={allergy} variant="secondary" className="flex items-center gap-1">
                     {allergy}
-                    <X 
-                      className="w-3 h-3 cursor-pointer hover:text-destructive" 
+                    <X
+                      className="w-3 h-3 cursor-pointer hover:text-destructive"
                       onClick={() => removeAllergy(allergy)}
                     />
                   </Badge>
@@ -237,8 +237,8 @@ export function OnboardingStepTwo({ profile, updateProfile }: OnboardingStepTwoP
                 {(profile.cuisinePreferences || []).map((cuisine) => (
                   <Badge key={cuisine} variant="secondary" className="flex items-center gap-1">
                     {cuisine}
-                    <X 
-                      className="w-3 h-3 cursor-pointer hover:text-destructive" 
+                    <X
+                      className="w-3 h-3 cursor-pointer hover:text-destructive"
                       onClick={() => removeCuisine(cuisine)}
                     />
                   </Badge>
@@ -276,8 +276,8 @@ export function OnboardingStepTwo({ profile, updateProfile }: OnboardingStepTwoP
                 {(profile.ingredientExclusions || []).map((exclusion) => (
                   <Badge key={exclusion} variant="secondary" className="flex items-center gap-1">
                     {exclusion}
-                    <X 
-                      className="w-3 h-3 cursor-pointer hover:text-destructive" 
+                    <X
+                      className="w-3 h-3 cursor-pointer hover:text-destructive"
                       onClick={() => removeExclusion(exclusion)}
                     />
                   </Badge>

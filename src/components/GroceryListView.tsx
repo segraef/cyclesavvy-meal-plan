@@ -6,16 +6,17 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
-import { 
-  ShoppingCart, 
-  Storefront, 
-  Plant, 
+import {
+  ShoppingCart,
+  Storefront,
+  Plant,
   CurrencyDollar,
   CheckCircle,
   Circle,
   TrendDown
 } from '@phosphor-icons/react';
 import type { GroceryList, GroceryItem } from '@/types';
+import { groceryListToText, shareText } from '@/lib/grocery-utils';
 
 interface GroceryListViewProps {
   groceryList: GroceryList;
@@ -40,7 +41,7 @@ const sectionIcons: { [key: string]: any } = {
 const sectionLabels: { [key: string]: string } = {
   produce: 'Produce',
   dairy: 'Dairy & Eggs',
-  meat: 'Meat & Seafood', 
+  meat: 'Meat & Seafood',
   frozen: 'Frozen',
   pantry: 'Pantry & Dry Goods',
   bakery: 'Bakery'
@@ -107,11 +108,11 @@ function GroceryItemRow({ item, onToggleCompleted, isCompleted }: GroceryItemRow
   );
 }
 
-export function GroceryListView({ 
-  groceryList, 
-  farmersMarketToggle, 
+export function GroceryListView({
+  groceryList,
+  farmersMarketToggle,
   onToggleFarmersMarket,
-  savings 
+  savings
 }: GroceryListViewProps) {
   const [completedItems, setCompletedItems] = useState<Set<string>>(new Set());
   const [selectedSections, setSelectedSections] = useState<Set<string>>(new Set(Object.keys(groceryList.sections)));
@@ -160,7 +161,7 @@ export function GroceryListView({
       {/* Header with Toggle and Stats */}
       <Card className="border-secondary/20 bg-secondary/5">
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
               <CardTitle className="flex items-center gap-2">
                 <ShoppingCart className="w-5 h-5 text-secondary" />
@@ -170,7 +171,7 @@ export function GroceryListView({
                 {stats.totalItems} items • {stats.completedCount} completed ({Math.round(stats.percentage)}%)
               </CardDescription>
             </div>
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center gap-2">
               <Label htmlFor="farmers-market" className="text-sm font-medium">
                 Support local farmers
               </Label>
@@ -179,6 +180,17 @@ export function GroceryListView({
                 checked={farmersMarketToggle}
                 onCheckedChange={onToggleFarmersMarket}
               />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  const txt = groceryListToText(groceryList);
+                  const ok = await shareText(txt);
+                  if (!ok) alert('Copied list to clipboard. You can paste it into Notes.');
+                }}
+              >
+                Export
+              </Button>
             </div>
           </div>
         </CardHeader>
@@ -272,7 +284,7 @@ export function GroceryListView({
           .map(([section, items]) => {
             const SectionIcon = sectionIcons[section];
             const sectionItems = items.filter(item => !farmersMarketToggle || !item.fromFarmersMarket);
-            
+
             if (sectionItems.length === 0) return null;
 
             return (

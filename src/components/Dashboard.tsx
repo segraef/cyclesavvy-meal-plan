@@ -1,24 +1,26 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { 
-  Heart, 
-  CalendarCheck, 
-  ShoppingCart, 
-  Refresh, 
+import {
+  Heart,
+  CalendarCheck,
+  ShoppingCart,
+  ArrowsClockwise,
   User,
   Sparkle,
   TrendUp
 } from '@phosphor-icons/react';
 import type { UserProfile, WeeklyMealPlan, GroceryList, CycleInfo } from '@/types';
 import { calculateCycleInfo, getPhaseDescription, getPhaseColor } from '@/lib/cycle-utils';
-import { generateWeeklyMealPlan, calculateMealPlanCost } from '@/lib/meal-utils';
+import { generateWeeklyMealPlan, calculateMealPlanCost, setMealsDataSource } from '@/lib/meal-utils';
 import { generateGroceryList, calculateGrocerySavings } from '@/lib/grocery-utils';
 import { WeeklyMealPlanView } from './WeeklyMealPlanView';
 import { GroceryListView } from './GroceryListView';
+import { loadMealsFromCsv } from '@/lib/csv-meals';
+import { ThemeToggle } from './ThemeToggle';
 
 interface DashboardProps {
   userProfile: UserProfile;
@@ -31,49 +33,62 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
   const [groceryList, setGroceryList] = useState<GroceryList | null>(null);
   const [farmersMarketToggle, setFarmersMarketToggle] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  // Meals are preloaded from CSV; Meals DB tab removed
 
   useEffect(() => {
     const info = calculateCycleInfo(userProfile);
     setCycleInfo(info);
-    generateInitialMealPlan(info);
+    // Preload CSV meals for richer dataset and only then generate the plan
+    loadMealsFromCsv()
+      .then(meals => {
+        if (meals.length) {
+          setMealsDataSource(meals);
+        }
+        // Generate after dataset is set
+        return generateInitialMealPlan(info);
+      })
+      .catch(() => {
+        // If load fails, still generate a plan (may use fallback entries)
+        return generateInitialMealPlan(info);
+      });
   }, [userProfile]);
 
   const generateInitialMealPlan = async (info: CycleInfo) => {
     setIsGenerating(true);
-    
+
     // Simulate a brief loading period for better UX
     await new Promise(resolve => setTimeout(resolve, 800));
-    
+
     const plan = generateWeeklyMealPlan(userProfile, info.currentPhase);
     setMealPlan(plan);
-    
+
     const grocery = generateGroceryList(plan, userProfile.numberOfPeople, farmersMarketToggle);
     setGroceryList(grocery);
-    
+
     setIsGenerating(false);
   };
 
   const regenerateMealPlan = async () => {
     if (!cycleInfo) return;
-    
+
     setIsGenerating(true);
     await new Promise(resolve => setTimeout(resolve, 1000));
-    
+
     const plan = generateWeeklyMealPlan(userProfile, cycleInfo.currentPhase);
     setMealPlan(plan);
-    
+
     const grocery = generateGroceryList(plan, userProfile.numberOfPeople, farmersMarketToggle);
     setGroceryList(grocery);
-    
+
     setIsGenerating(false);
   };
 
   const toggleFarmersMarket = () => {
     if (!mealPlan) return;
-    
+
     const newToggleState = !farmersMarketToggle;
     setFarmersMarketToggle(newToggleState);
-    
+
     const grocery = generateGroceryList(mealPlan, userProfile.numberOfPeople, newToggleState);
     setGroceryList(grocery);
   };
@@ -91,7 +106,7 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
   const getBudgetStatus = () => {
     const cost = getMealPlanCost();
     const percentage = (cost / userProfile.weeklyBudget) * 100;
-    
+
     if (percentage <= 80) return { status: 'under', color: 'text-green-600' };
     if (percentage <= 100) return { status: 'on-track', color: 'text-yellow-600' };
     return { status: 'over', color: 'text-red-600' };
@@ -117,10 +132,13 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
                 <p className="text-muted-foreground">Your personalized meal planning companion</p>
               </div>
             </div>
-            <Button variant="outline" onClick={onUpdateProfile}>
-              <User className="w-4 h-4 mr-2" />
-              Update Profile
-            </Button>
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <Button variant="outline" onClick={onUpdateProfile}>
+                <User className="w-4 h-4 mr-2" />
+                Update Profile
+              </Button>
+            </div>
           </div>
         </div>
       </header>
@@ -176,9 +194,9 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
                 <p className="text-xs text-muted-foreground mb-2">
                   of ${userProfile.weeklyBudget} budget
                 </p>
-                <Progress 
-                  value={Math.min((getMealPlanCost() / userProfile.weeklyBudget) * 100, 100)} 
-                  className="h-2" 
+                <Progress
+                  value={Math.min((getMealPlanCost() / userProfile.weeklyBudget) * 100, 100)}
+                  className="h-2"
                 />
                 <p className="text-xs text-muted-foreground mt-2">
                   {budgetStatus.status === 'under' && 'Under budget ✓'}
@@ -214,9 +232,9 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
         </div>
 
         {/* Main Content Tabs */}
-        <Tabs defaultValue="meal-plan" className="space-y-6">
+    <Tabs defaultValue="meal-plan" className="space-y-6">
           <div className="flex items-center justify-between">
-            <TabsList className="grid w-fit grid-cols-2">
+      <TabsList className="grid w-fit grid-cols-2">
               <TabsTrigger value="meal-plan" className="flex items-center gap-2">
                 <CalendarCheck className="w-4 h-4" />
                 Meal Plan
@@ -227,20 +245,20 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
               </TabsTrigger>
             </TabsList>
 
-            <Button 
-              onClick={regenerateMealPlan} 
+            <Button
+              onClick={regenerateMealPlan}
               disabled={isGenerating}
               className="flex items-center gap-2"
             >
-              <Refresh className={`w-4 h-4 ${isGenerating ? 'animate-spin' : ''}`} />
+              <ArrowsClockwise className={`w-4 h-4 ${isGenerating ? 'animate-spin' : ''}`} />
               {isGenerating ? 'Generating...' : 'New Plan'}
             </Button>
           </div>
 
           <TabsContent value="meal-plan">
             {mealPlan ? (
-              <WeeklyMealPlanView 
-                mealPlan={mealPlan} 
+              <WeeklyMealPlanView
+                mealPlan={mealPlan}
                 cycleInfo={cycleInfo}
                 isLoading={isGenerating}
               />
@@ -258,7 +276,7 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
 
           <TabsContent value="grocery-list">
             {groceryList ? (
-              <GroceryListView 
+              <GroceryListView
                 groceryList={groceryList}
                 farmersMarketToggle={farmersMarketToggle}
                 onToggleFarmersMarket={toggleFarmersMarket}
@@ -275,6 +293,8 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
               </Card>
             )}
           </TabsContent>
+
+
         </Tabs>
       </div>
     </div>
