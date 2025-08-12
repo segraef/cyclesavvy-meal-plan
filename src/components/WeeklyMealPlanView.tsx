@@ -48,9 +48,10 @@ interface MealCardProps {
   meal: Meal;
   mealType: 'breakfast' | 'lunch' | 'dinner';
   day: string;
+  cycleInfo: CycleInfo;
 }
 
-function MealCard({ meal, mealType, day }: MealCardProps) {
+function MealCard({ meal, mealType, day, cycleInfo }: MealCardProps) {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -266,6 +267,7 @@ export function WeeklyMealPlanView({ mealPlan, cycleInfo, isLoading = false }: W
                   meal={mealPlan[day].breakfast} 
                   mealType="breakfast"
                   day={day}
+                  cycleInfo={cycleInfo}
                 />
               </div>
               <div>
@@ -276,6 +278,7 @@ export function WeeklyMealPlanView({ mealPlan, cycleInfo, isLoading = false }: W
                   meal={mealPlan[day].lunch} 
                   mealType="lunch"
                   day={day}
+                  cycleInfo={cycleInfo}
                 />
               </div>
               <div>
@@ -286,6 +289,7 @@ export function WeeklyMealPlanView({ mealPlan, cycleInfo, isLoading = false }: W
                   meal={mealPlan[day].dinner} 
                   mealType="dinner"
                   day={day}
+                  cycleInfo={cycleInfo}
                 />
               </div>
             </div>
