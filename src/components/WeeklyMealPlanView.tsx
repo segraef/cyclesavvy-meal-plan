@@ -65,8 +65,8 @@ function MealCard({ meal, mealType, day, cycleInfo }: MealCardProps) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Card className="h-full cursor-pointer hover:shadow-md transition-shadow">
-          <CardHeader className="pb-3">
+  <Card className="h-full min-h-[160px] flex-1 cursor-pointer hover:shadow-md transition-shadow">
+          <CardHeader className="pb-3 min-h-[72px]">
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <CardTitle className="text-sm font-medium line-clamp-2 mb-1">
@@ -258,8 +258,8 @@ export function WeeklyMealPlanView({ mealPlan, cycleInfo, isLoading = false }: W
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+              <div className="flex flex-col h-full">
                 <h4 className="font-medium text-sm mb-2 text-muted-foreground uppercase tracking-wide">
                   Breakfast
                 </h4>
@@ -270,7 +270,7 @@ export function WeeklyMealPlanView({ mealPlan, cycleInfo, isLoading = false }: W
                   cycleInfo={cycleInfo}
                 />
               </div>
-              <div>
+              <div className="flex flex-col h-full">
                 <h4 className="font-medium text-sm mb-2 text-muted-foreground uppercase tracking-wide">
                   Lunch
                 </h4>
@@ -281,7 +281,7 @@ export function WeeklyMealPlanView({ mealPlan, cycleInfo, isLoading = false }: W
                   cycleInfo={cycleInfo}
                 />
               </div>
-              <div>
+              <div className="flex flex-col h-full">
                 <h4 className="font-medium text-sm mb-2 text-muted-foreground uppercase tracking-wide">
                   Dinner
                 </h4>

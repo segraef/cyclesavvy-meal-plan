@@ -9,5 +9,5 @@ Personalized, cycle-aware meal planning with CSV-backed meals, grocery list gene
 
 ### Notes
 - Vite + React + Tailwind
-- CSV is bundled and loaded at runtime: cycle_meals_database.csv
+- CSV is bundled and loaded at runtime: src/data/cycle_meals_database.csv
 - LocalStorage stores the onboarding profile

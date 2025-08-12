@@ -3,7 +3,8 @@ import { getPhaseRecommendations } from './cycle-utils';
 import { estimatePrice as estimateIngredientPrice } from './grocery-utils';
 
 // Resolve the CSV asset URL via Vite so it works in dev and build
-const csvUrl = new URL('../../cycle_meals_database.csv', import.meta.url).href;
+// CSV moved to src/data for clarity
+const csvUrl = new URL('../data/cycle_meals_database.csv', import.meta.url).href;
 
 // Minimal CSV parser that supports quoted fields and commas inside quotes
 function parseCSV(content: string): string[][] {
@@ -174,7 +175,8 @@ export async function loadMealsFromCsv(): Promise<Meal[]> {
       dietaryType: dietary,
       suitableCyclePhases: phases,
       estimatedCost,
-      mealType: ['lunch','dinner'],
+      // Until CSV adds an explicit meal_type column, expose meals for all times
+      mealType: ['breakfast','lunch','dinner'],
       nutritionalFocus,
     });
   }

@@ -1,5 +1,4 @@
 import type { Meal, MealType, UserProfile, WeeklyMealPlan, CyclePhase } from '../types';
-import { meals as staticMeals } from '../data/meals';
 import { loadMealsFromCsv } from './csv-meals';
 
 export function filterMealsByPreferences(
@@ -49,9 +48,10 @@ export function generateWeeklyMealPlan(
   const mealPlan: WeeklyMealPlan = {};
 
   // Get meals for each meal type
-  const breakfastOptions = filterMealsByPreferences(staticMeals, userProfile, currentPhase, 'breakfast');
-  const lunchOptions = filterMealsByPreferences(currentDataSourceMeals(), userProfile, currentPhase, 'lunch');
-  const dinnerOptions = filterMealsByPreferences(currentDataSourceMeals(), userProfile, currentPhase, 'dinner');
+  const sourceMeals = currentDataSourceMeals();
+  const breakfastOptions = getMealOptionsWithFallback(sourceMeals, userProfile, currentPhase, 'breakfast');
+  const lunchOptions = getMealOptionsWithFallback(sourceMeals, userProfile, currentPhase, 'lunch');
+  const dinnerOptions = getMealOptionsWithFallback(sourceMeals, userProfile, currentPhase, 'dinner');
 
   days.forEach(day => {
     mealPlan[day] = {
@@ -62,6 +62,70 @@ export function generateWeeklyMealPlan(
   });
 
   return mealPlan;
+}
+
+function hasAllergensOrExclusions(meal: Meal, userProfile: UserProfile): boolean {
+  const ingNames = meal.ingredients.map(i => i.name.toLowerCase());
+  const hasAllergens = userProfile.allergies.some(a => {
+    const t = a.toLowerCase().trim();
+    if (!t) return false;
+    return ingNames.some(n => n.includes(t));
+  });
+  if (hasAllergens) return true;
+
+  const hasExclusions = userProfile.ingredientExclusions.some(e => {
+    const t = e.toLowerCase().trim();
+    if (!t) return false;
+    return ingNames.some(n => n.includes(t));
+  });
+  return hasExclusions;
+}
+
+function baseOptionsForMealType(
+  meals: Meal[],
+  currentPhase: CyclePhase,
+  mealType: MealType
+): Meal[] {
+  return meals.filter(m => m.mealType.includes(mealType) && m.suitableCyclePhases.includes(currentPhase));
+}
+
+function getMealOptionsWithFallback(
+  meals: Meal[],
+  userProfile: UserProfile,
+  currentPhase: CyclePhase,
+  mealType: MealType
+): Meal[] {
+  if (!meals.length) return [];
+  const base = baseOptionsForMealType(meals, currentPhase, mealType);
+  if (!base.length) return meals.filter(m => m.mealType.includes(mealType));
+
+  // 1) Apply all constraints
+  let opts = base
+    .filter(m => m.dietaryType.includes(userProfile.dietType))
+    .filter(m => !hasAllergensOrExclusions(m, userProfile))
+    .filter(m => m.prepTime <= userProfile.preferredCookingTime);
+  if (opts.length) return opts;
+
+  // 2) Relax prep time
+  opts = base
+    .filter(m => m.dietaryType.includes(userProfile.dietType))
+    .filter(m => !hasAllergensOrExclusions(m, userProfile));
+  if (opts.length) return opts;
+
+  // 3) Relax allergies/exclusions
+  opts = base
+    .filter(m => m.dietaryType.includes(userProfile.dietType))
+    .filter(m => m.prepTime <= userProfile.preferredCookingTime);
+  if (opts.length) return opts;
+
+  // 4) Relax diet type (keep phase + mealType)
+  opts = base
+    .filter(m => !hasAllergensOrExclusions(m, userProfile))
+    .filter(m => m.prepTime <= userProfile.preferredCookingTime);
+  if (opts.length) return opts;
+
+  // 5) As a last resort, allow base set (phase + mealType only)
+  return base;
 }
 
 function getRandomMeal(mealOptions: Meal[]): Meal {
@@ -133,14 +197,14 @@ let cachedMeals: Meal[] | null = null;
 let startedLoading = false;
 
 function currentDataSourceMeals(): Meal[] {
-  // best-effort async hydrate from CSV; fall back to static meals immediately
+  // best-effort async hydrate from CSV; fall back to cached if available, else empty until loaded
   if (!startedLoading) {
     startedLoading = true;
     loadMealsFromCsv()
       .then(m => { if (m.length) cachedMeals = m; })
       .catch(() => {/* ignore */});
   }
-  return cachedMeals && cachedMeals.length ? cachedMeals : staticMeals;
+  return cachedMeals && cachedMeals.length ? cachedMeals : [];
 }
 
 export function setMealsDataSource(meals: Meal[]) {
