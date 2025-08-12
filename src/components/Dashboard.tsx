@@ -20,6 +20,7 @@ import { generateGroceryList, calculateGrocerySavings } from '@/lib/grocery-util
 import { WeeklyMealPlanView } from './WeeklyMealPlanView';
 import { GroceryListView } from './GroceryListView';
 import { loadMealsFromCsv } from '@/lib/csv-meals';
+import { ThemeToggle } from './ThemeToggle';
 
 interface DashboardProps {
   userProfile: UserProfile;
@@ -129,10 +130,13 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
                 <p className="text-muted-foreground">Your personalized meal planning companion</p>
               </div>
             </div>
-            <Button variant="outline" onClick={onUpdateProfile}>
-              <User className="w-4 h-4 mr-2" />
-              Update Profile
-            </Button>
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <Button variant="outline" onClick={onUpdateProfile}>
+                <User className="w-4 h-4 mr-2" />
+                Update Profile
+              </Button>
+            </div>
           </div>
         </div>
       </header>
