@@ -4,11 +4,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
-import { 
-  Heart, 
-  CalendarCheck, 
-  ShoppingCart, 
-  Refresh, 
+import {
+  Heart,
+  CalendarCheck,
+  ShoppingCart,
+  ArrowsClockwise,
   User,
   Sparkle,
   TrendUp
@@ -52,40 +52,40 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
 
   const generateInitialMealPlan = async (info: CycleInfo) => {
     setIsGenerating(true);
-    
+
     // Simulate a brief loading period for better UX
     await new Promise(resolve => setTimeout(resolve, 800));
-    
+
     const plan = generateWeeklyMealPlan(userProfile, info.currentPhase);
     setMealPlan(plan);
-    
+
     const grocery = generateGroceryList(plan, userProfile.numberOfPeople, farmersMarketToggle);
     setGroceryList(grocery);
-    
+
     setIsGenerating(false);
   };
 
   const regenerateMealPlan = async () => {
     if (!cycleInfo) return;
-    
+
     setIsGenerating(true);
     await new Promise(resolve => setTimeout(resolve, 1000));
-    
+
     const plan = generateWeeklyMealPlan(userProfile, cycleInfo.currentPhase);
     setMealPlan(plan);
-    
+
     const grocery = generateGroceryList(plan, userProfile.numberOfPeople, farmersMarketToggle);
     setGroceryList(grocery);
-    
+
     setIsGenerating(false);
   };
 
   const toggleFarmersMarket = () => {
     if (!mealPlan) return;
-    
+
     const newToggleState = !farmersMarketToggle;
     setFarmersMarketToggle(newToggleState);
-    
+
     const grocery = generateGroceryList(mealPlan, userProfile.numberOfPeople, newToggleState);
     setGroceryList(grocery);
   };
@@ -103,7 +103,7 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
   const getBudgetStatus = () => {
     const cost = getMealPlanCost();
     const percentage = (cost / userProfile.weeklyBudget) * 100;
-    
+
     if (percentage <= 80) return { status: 'under', color: 'text-green-600' };
     if (percentage <= 100) return { status: 'on-track', color: 'text-yellow-600' };
     return { status: 'over', color: 'text-red-600' };
@@ -188,9 +188,9 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
                 <p className="text-xs text-muted-foreground mb-2">
                   of ${userProfile.weeklyBudget} budget
                 </p>
-                <Progress 
-                  value={Math.min((getMealPlanCost() / userProfile.weeklyBudget) * 100, 100)} 
-                  className="h-2" 
+                <Progress
+                  value={Math.min((getMealPlanCost() / userProfile.weeklyBudget) * 100, 100)}
+                  className="h-2"
                 />
                 <p className="text-xs text-muted-foreground mt-2">
                   {budgetStatus.status === 'under' && 'Under budget ✓'}
@@ -243,20 +243,20 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
               </TabsTrigger>
             </TabsList>
 
-            <Button 
-              onClick={regenerateMealPlan} 
+            <Button
+              onClick={regenerateMealPlan}
               disabled={isGenerating}
               className="flex items-center gap-2"
             >
-              <Refresh className={`w-4 h-4 ${isGenerating ? 'animate-spin' : ''}`} />
+              <ArrowsClockwise className={`w-4 h-4 ${isGenerating ? 'animate-spin' : ''}`} />
               {isGenerating ? 'Generating...' : 'New Plan'}
             </Button>
           </div>
 
           <TabsContent value="meal-plan">
             {mealPlan ? (
-              <WeeklyMealPlanView 
-                mealPlan={mealPlan} 
+              <WeeklyMealPlanView
+                mealPlan={mealPlan}
                 cycleInfo={cycleInfo}
                 isLoading={isGenerating}
               />
@@ -274,7 +274,7 @@ export function Dashboard({ userProfile, onUpdateProfile }: DashboardProps) {
 
           <TabsContent value="grocery-list">
             {groceryList ? (
-              <GroceryListView 
+              <GroceryListView
                 groceryList={groceryList}
                 farmersMarketToggle={farmersMarketToggle}
                 onToggleFarmersMarket={toggleFarmersMarket}

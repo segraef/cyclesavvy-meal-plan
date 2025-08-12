@@ -1,12 +1,30 @@
 import { useState, useEffect } from 'react';
-import { useKV } from '@github/spark/hooks';
 import { Toaster } from '@/components/ui/sonner';
 import { Onboarding } from './components/Onboarding';
 import { Dashboard } from './components/Dashboard';
 import type { UserProfile } from './types';
 
+function useLocalProfile(key: string) {
+  const [value, setValue] = useState<UserProfile | null>(null);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) setValue(JSON.parse(raw));
+    } catch {}
+  }, [key]);
+  const set = (v: UserProfile | null) => {
+    setValue(v);
+    try {
+      if (v === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(v));
+    } catch {}
+  };
+  const del = () => set(null);
+  return [value, set, del] as const;
+}
+
 function App() {
-  const [userProfile, setUserProfile, deleteUserProfile] = useKV<UserProfile | null>('user-profile', null);
+  const [userProfile, setUserProfile, deleteUserProfile] = useLocalProfile('user-profile');
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -40,8 +58,8 @@ function App() {
   return (
     <>
       {userProfile ? (
-        <Dashboard 
-          userProfile={userProfile} 
+        <Dashboard
+          userProfile={userProfile}
           onUpdateProfile={handleUpdateProfile}
         />
       ) : (

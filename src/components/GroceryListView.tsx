@@ -6,10 +6,10 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
-import { 
-  ShoppingCart, 
-  Storefront, 
-  Plant, 
+import {
+  ShoppingCart,
+  Storefront,
+  Plant,
   CurrencyDollar,
   CheckCircle,
   Circle,
@@ -41,7 +41,7 @@ const sectionIcons: { [key: string]: any } = {
 const sectionLabels: { [key: string]: string } = {
   produce: 'Produce',
   dairy: 'Dairy & Eggs',
-  meat: 'Meat & Seafood', 
+  meat: 'Meat & Seafood',
   frozen: 'Frozen',
   pantry: 'Pantry & Dry Goods',
   bakery: 'Bakery'
@@ -108,11 +108,11 @@ function GroceryItemRow({ item, onToggleCompleted, isCompleted }: GroceryItemRow
   );
 }
 
-export function GroceryListView({ 
-  groceryList, 
-  farmersMarketToggle, 
+export function GroceryListView({
+  groceryList,
+  farmersMarketToggle,
   onToggleFarmersMarket,
-  savings 
+  savings
 }: GroceryListViewProps) {
   const [completedItems, setCompletedItems] = useState<Set<string>>(new Set());
   const [selectedSections, setSelectedSections] = useState<Set<string>>(new Set(Object.keys(groceryList.sections)));
@@ -284,7 +284,7 @@ export function GroceryListView({
           .map(([section, items]) => {
             const SectionIcon = sectionIcons[section];
             const sectionItems = items.filter(item => !farmersMarketToggle || !item.fromFarmersMarket);
-            
+
             if (sectionItems.length === 0) return null;
 
             return (

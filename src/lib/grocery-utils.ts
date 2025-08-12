@@ -6,14 +6,14 @@ export function generateGroceryList(
   farmersMarketToggle: boolean = false
 ): GroceryList {
   const ingredientMap = new Map<string, { quantity: number; section: string; unit?: string }>();
-  
+
   // Collect all ingredients from the meal plan
   Object.values(mealPlan).forEach(dayMeals => {
     [dayMeals.breakfast, dayMeals.lunch, dayMeals.dinner].forEach(meal => {
       meal.ingredients.forEach(ingredient => {
         const key = ingredient.name.toLowerCase();
         const quantity = parseQuantity(ingredient.quantity) * numberOfPeople;
-        
+
         if (ingredientMap.has(key)) {
           const existing = ingredientMap.get(key)!;
           existing.quantity += quantity;
@@ -27,11 +27,11 @@ export function generateGroceryList(
       });
     });
   });
-  
+
   // Convert to grocery items
   const items: GroceryItem[] = Array.from(ingredientMap.entries()).map(([name, details]) => {
     const isProduceItem = details.section === 'produce';
-    
+
     return {
       name: formatIngredientName(name),
       quantity: formatQuantity(details.quantity, details.unit),
@@ -40,7 +40,7 @@ export function generateGroceryList(
       fromFarmersMarket: farmersMarketToggle && isProduceItem
     };
   });
-  
+
   // Group by section
   const sections: { [section: string]: GroceryItem[] } = {};
   items.forEach(item => {
@@ -49,7 +49,7 @@ export function generateGroceryList(
     }
     sections[item.section].push(item);
   });
-  
+
   // Sort sections in logical shopping order
   const sectionOrder = ['produce', 'dairy', 'meat', 'frozen', 'pantry', 'bakery'];
   const sortedSections: { [section: string]: GroceryItem[] } = {};
@@ -58,12 +58,12 @@ export function generateGroceryList(
       sortedSections[section] = sections[section].sort((a, b) => a.name.localeCompare(b.name));
     }
   });
-  
+
   // Calculate estimated total
   const estimatedTotal = items.reduce((total, item) => {
     return total + (item.estimatedPrice || 0);
   }, 0);
-  
+
   return {
     items,
     estimatedTotal,
@@ -80,16 +80,16 @@ function parseQuantity(quantityString: string): number {
 function formatQuantity(quantity: number, unit?: string): string {
   // Round to reasonable precision
   const rounded = Math.round(quantity * 100) / 100;
-  
+
   if (unit) {
     return `${rounded} ${unit}`;
   }
-  
+
   // For whole numbers, don't show decimal
   if (rounded === Math.floor(rounded)) {
     return rounded.toString();
   }
-  
+
   return rounded.toString();
 }
 
@@ -125,7 +125,7 @@ export function estimatePrice(ingredientName: string, quantity: number): number 
     'berries': 4.50,
     'blueberries': 4.00,
     'blackberries': 5.00,
-    
+
     // Pantry items (per package/container)
     'quinoa': 8.00,
     'brown rice': 3.50,
@@ -147,7 +147,7 @@ export function estimatePrice(ingredientName: string, quantity: number): number 
     'honey': 6.00,
     'maple syrup': 8.00,
     'molasses': 5.00,
-    
+
     // Protein
     'salmon fillet': 15.00,
     'chicken breast': 8.00,
@@ -156,25 +156,25 @@ export function estimatePrice(ingredientName: string, quantity: number): number 
     'turkey slices': 5.00,
     'tofu': 3.50,
     'eggs': 4.00,
-    
+
     // Dairy
     'greek yogurt': 5.00,
     'cheese': 6.00,
     'feta cheese': 4.50,
     'parmesan cheese': 8.00,
     'hummus': 3.50,
-    
+
     // Bakery
     'sourdough bread': 4.00,
     'whole grain bread': 3.50,
     'whole wheat tortilla': 3.00
   };
-  
+
   // Find matching price or use default
   const basePrice = Object.entries(pricePerUnit).find(([key]) =>
     ingredientName.toLowerCase().includes(key.toLowerCase())
   )?.[1] || 2.00;
-  
+
   // Adjust for quantity (rough estimation)
   return Math.round((basePrice * Math.max(0.5, quantity * 0.3)) * 100) / 100;
 }
@@ -225,7 +225,7 @@ export function groupGroceryListByStore(groceryList: GroceryList): {
 } {
   const supermarket = groceryList.items.filter(item => !item.fromFarmersMarket);
   const farmersMarket = groceryList.items.filter(item => item.fromFarmersMarket);
-  
+
   return { supermarket, farmersMarket };
 }
 
@@ -235,16 +235,16 @@ export function calculateGrocerySavings(groceryList: GroceryList): {
   totalSavings: number;
 } {
   const { supermarket, farmersMarket } = groupGroceryListByStore(groceryList);
-  
+
   const supermarketTotal = supermarket.reduce((total, item) => total + (item.estimatedPrice || 0), 0);
   const farmersMarketTotal = farmersMarket.reduce((total, item) => {
     // Assume 15% savings at farmers market for produce
     return total + ((item.estimatedPrice || 0) * 0.85);
   }, 0);
-  
+
   const originalFarmersMarketTotal = farmersMarket.reduce((total, item) => total + (item.estimatedPrice || 0), 0);
   const totalSavings = originalFarmersMarketTotal - farmersMarketTotal;
-  
+
   return {
     supermarketTotal,
     farmersMarketTotal,

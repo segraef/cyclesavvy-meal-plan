@@ -11,16 +11,16 @@ export function filterMealsByPreferences(
   return availableMeals.filter(meal => {
     // Check if meal type matches
     if (!meal.mealType.includes(mealType)) return false;
-    
+
     // Check if suitable for current cycle phase
     if (!meal.suitableCyclePhases.includes(currentPhase)) return false;
-    
+
     // Check dietary type compatibility
     if (!meal.dietaryType.includes(userProfile.dietType)) return false;
-    
+
     // Check cooking time constraint
     if (meal.prepTime > userProfile.preferredCookingTime) return false;
-    
+
     // Check for allergies/intolerances
     const hasAllergens = meal.ingredients.some(ingredient =>
       userProfile.allergies.some(allergy =>
@@ -28,7 +28,7 @@ export function filterMealsByPreferences(
       )
     );
     if (hasAllergens) return false;
-    
+
     // Check for excluded ingredients
     const hasExcludedIngredients = meal.ingredients.some(ingredient =>
       userProfile.ingredientExclusions.some(exclusion =>
@@ -36,7 +36,7 @@ export function filterMealsByPreferences(
       )
     );
     if (hasExcludedIngredients) return false;
-    
+
     return true;
   });
 }
@@ -47,12 +47,12 @@ export function generateWeeklyMealPlan(
 ): WeeklyMealPlan {
   const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const mealPlan: WeeklyMealPlan = {};
-  
+
   // Get meals for each meal type
   const breakfastOptions = filterMealsByPreferences(staticMeals, userProfile, currentPhase, 'breakfast');
   const lunchOptions = filterMealsByPreferences(currentDataSourceMeals(), userProfile, currentPhase, 'lunch');
   const dinnerOptions = filterMealsByPreferences(currentDataSourceMeals(), userProfile, currentPhase, 'dinner');
-  
+
   days.forEach(day => {
     mealPlan[day] = {
       breakfast: getRandomMeal(breakfastOptions),
@@ -60,7 +60,7 @@ export function generateWeeklyMealPlan(
       dinner: getRandomMeal(dinnerOptions)
     };
   });
-  
+
   return mealPlan;
 }
 
@@ -81,20 +81,20 @@ function getRandomMeal(mealOptions: Meal[]): Meal {
       nutritionalFocus: ['balanced']
     };
   }
-  
+
   const randomIndex = Math.floor(Math.random() * mealOptions.length);
   return mealOptions[randomIndex];
 }
 
 export function calculateMealPlanCost(mealPlan: WeeklyMealPlan, numberOfPeople: number): number {
   let totalCost = 0;
-  
+
   Object.values(mealPlan).forEach(dayMeals => {
     totalCost += dayMeals.breakfast.estimatedCost * numberOfPeople;
     totalCost += dayMeals.lunch.estimatedCost * numberOfPeople;
     totalCost += dayMeals.dinner.estimatedCost * numberOfPeople;
   });
-  
+
   return totalCost;
 }
 
@@ -108,11 +108,11 @@ export function getMealsByNutritionalFocus(
         mealNutrient.toLowerCase().includes(nutrient.toLowerCase())
       )
     );
-    
+
     if (mealType) {
       return matchesFocus && meal.mealType.includes(mealType);
     }
-    
+
     return matchesFocus;
   });
 }
@@ -120,7 +120,7 @@ export function getMealsByNutritionalFocus(
 export function searchMealsByName(query: string): Meal[] {
   const searchTerm = query.toLowerCase().trim();
   if (!searchTerm) return currentDataSourceMeals();
-  
+
   return currentDataSourceMeals().filter(meal =>
     meal.name.toLowerCase().includes(searchTerm) ||
     meal.description.toLowerCase().includes(searchTerm) ||
